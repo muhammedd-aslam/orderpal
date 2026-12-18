@@ -5,11 +5,13 @@ import mongoose from 'mongoose';
 import authRoutes from './routes/auth.js';
 import requireAuth from './middleware/auth.js';
 import Seller from './models/Seller.js';
+import itemRoutes from './routes/items.js'; 
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 app.use('/api/auth', authRoutes);
+app.use('/api/items', itemRoutes);
 
 
 app.get('/api/me', requireAuth, async (req, res) => {
