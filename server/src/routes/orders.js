@@ -4,6 +4,8 @@ import { z } from 'zod';
 import Order from '../models/order.js';
 import Item from '../models/Item.js';
 import requireAuth from '../middleware/auth.js';
+import Window from '../models/Window.js';
+
 
 const router = Router();
 router.use(requireAuth);
@@ -27,6 +29,8 @@ const updateSchema = z.object({
   status: z.enum(['new', 'confirmed', 'ready', 'delivered', 'cancelled']).optional(),
   paymentStatus: z.enum(['unpaid', 'paid']).optional(),
   notes: z.string().trim().optional(),
+  flagged: z.boolean().optional(),
+  flagReason: z.string().trim().optional(),
 });
 
 router.post('/', async (req, res) => {
@@ -47,13 +51,24 @@ router.post('/', async (req, res) => {
   }
   const total = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
 
+    const pickupDate = new Date(d.pickupDate);
+  const win = await Window.findOne({ seller: req.sellerId, pickupDate });
+  let flagReason;
+  if (win) {
+    const count = await Order.countDocuments({ seller: req.sellerId, pickupDate, status: { $ne: 'cancelled' } });
+    if (new Date() > win.closesAt) flagReason = 'Past cutoff';
+    else if (win.maxOrders && count >= win.maxOrders) flagReason = 'Over order limit';
+  }
+
   const order = await Order.create({
     ...d,
     lines,
     total,
-    pickupDate: new Date(d.pickupDate),
+    pickupDate,
     address: d.fulfilment === 'pickup' ? undefined : d.address,
     seller: req.sellerId,
+    flagged: Boolean(flagReason),
+    flagReason,
   });
   res.status(201).json(order);
 });

@@ -23,7 +23,10 @@ const orderSchema = new mongoose.Schema(
     notes: { type: String, trim: true },
     status: { type: String, enum: ['new', 'confirmed', 'ready', 'delivered', 'cancelled'], default: 'new' },
     paymentStatus: { type: String, enum: ['unpaid', 'paid'], default: 'unpaid' },
-  },
+    flagged: { type: Boolean, default: false },
+    flagReason: { type: String },
+
+    },
   { timestamps: true }
 );
 
