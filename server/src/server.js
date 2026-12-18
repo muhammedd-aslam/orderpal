@@ -3,12 +3,19 @@ import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import authRoutes from './routes/auth.js';
+import requireAuth from './middleware/auth.js';
+import Seller from './models/Seller.js';
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 app.use('/api/auth', authRoutes);
 
+
+app.get('/api/me', requireAuth, async (req, res) => {
+  const seller = await Seller.findById(req.sellerId).select('-passwordHash');
+  res.json(seller);
+});
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', app: 'OrderPal' });
 });
