@@ -10,3 +10,22 @@ button:disabled { opacity: 0.6; }
 button.link { background: none; color: #c2410c; margin-top: 12px; width: 100%; }
 .error { color: #b91c1c; margin: 0; }
 .center { text-align: center; padding: 40px; }
+.page { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
+.back { display: inline-block; margin-bottom: 12px; color: #c2410c; text-decoration: none; }
+.list { list-style: none; padding: 0; margin: 20px 0; display: grid; gap: 12px; }
+.card { background: #fff; border: 1px solid #ecdccb; border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.muted { color: #7a6a5c; font-size: 14px; }
+button.ghost { background: #fff; color: #c2410c; border: 1px solid #c2410c; padding: 8px 12px; font-size: 14px; }
+button.danger { color: #b91c1c; border-color: #b91c1c; }
+
+select { padding: 14px; font-size: 16px; border: 1px solid #d9c8b8; border-radius: 10px; width: 100%; background: #fff; margin-top: 6px; }
+label { display: grid; font-size: 14px; color: #7a6a5c; }
+.qty-row { display: flex; justify-content: space-between; align-items: center; }
+.qty { display: flex; align-items: center; gap: 12px; }
+.qty button { width: 40px; height: 40px; padding: 0; font-size: 20px; }
+.qty span { min-width: 20px; text-align: center; font-weight: 600; }
+.total { font-size: 20px; font-weight: 700; }
+.notice { padding: 12px; border-radius: 10px; margin-bottom: 16px; }
+.notice.ok { background: #dcfce7; color: #14532d; }
+.notice.warn { background: #fef3c7; color: #78350f; }
