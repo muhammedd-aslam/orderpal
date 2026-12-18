@@ -78,7 +78,40 @@ router.get('/', async (req, res) => {
   if (req.query.status) filter.status = req.query.status;
   if (req.query.payment) filter.paymentStatus = req.query.payment;
   if (req.query.date) filter.pickupDate = new Date(req.query.date);
+  if (req.query.flagged) filter.flagged = true;
+  if (req.query.upcoming) {
+    const t = new Date();
+    t.setUTCHours(0, 0, 0, 0);
+    filter.pickupDate = { $gte: t };
+    filter.status = { $nin: ['cancelled', 'delivered'] };
+  }
   res.json(await Order.find(filter).sort('pickupDate'));
+});
+
+router.get('/summary', async (req, res) => {
+  const day = 86400000;
+  const from = req.query.from ? new Date(req.query.from) : new Date(Date.now() - 7 * day);
+  const to = req.query.to ? new Date(req.query.to) : new Date(Date.now() + 7 * day);
+  if (isNaN(from) || isNaN(to)) return res.status(400).json({ error: 'Invalid dates' });
+
+  const rows = await Order.aggregate([
+    {
+      $match: {
+        seller: new mongoose.Types.ObjectId(req.sellerId),
+        status: { $ne: 'cancelled' },
+        pickupDate: { $gte: from, $lte: to },
+      },
+    },
+    { $group: { _id: '$paymentStatus', orders: { $sum: 1 }, amount: { $sum: '$total' } } },
+  ]);
+  const get = (k) => rows.find((r) => r._id === k) || { orders: 0, amount: 0 };
+  res.json({
+    from,
+    to,
+    orders: get('paid').orders + get('unpaid').orders,
+    received: get('paid').amount,
+    unpaid: get('unpaid').amount,
+  });
 });
 
 router.put('/:id', async (req, res) => {
