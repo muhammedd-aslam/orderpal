@@ -8,6 +8,7 @@ import Seller from './models/Seller.js';
 import itemRoutes from './routes/items.js';
 import orderRoutes from './routes/orders.js'; 
 import windowRoutes from './routes/windows.js';
+import settingsRoutes from './routes/settings.js';
 
 const app = express();
 app.use(cors());
@@ -16,6 +17,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/items', itemRoutes);
 app.use('/api/windows', windowRoutes);
+app.use('/api/settings', settingsRoutes);
 
 app.get('/api/me', requireAuth, async (req, res) => {
   const seller = await Seller.findById(req.sellerId).select('-passwordHash');

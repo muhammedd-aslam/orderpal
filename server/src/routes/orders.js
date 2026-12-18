@@ -5,7 +5,7 @@ import Order from '../models/order.js';
 import Item from '../models/Item.js';
 import requireAuth from '../middleware/auth.js';
 import Window from '../models/Window.js';
-
+import Seller from '../models/Seller.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -113,6 +113,48 @@ router.get('/summary', async (req, res) => {
     unpaid: get('unpaid').amount,
   });
 });
+
+const toWa = (phone) => {
+  let p = phone.replace(/\D/g, '');
+  if (p.startsWith('0')) p = '94' + p.slice(1);
+  return p;
+};
+const fmt = (n) => 'Rs. ' + n.toLocaleString('en-US');
+
+router.get('/:id/message', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Not found' });
+  const order = await Order.findOne({ _id: req.params.id, seller: req.sellerId });
+  if (!order) return res.status(404).json({ error: 'Not found' });
+  const seller = await Seller.findById(req.sellerId);
+
+  const shop = seller.businessName || seller.name;
+  const date = order.pickupDate.toISOString().slice(0, 10);
+  const items = order.lines.map((l) => `${l.quantity} x ${l.name}`).join(', ');
+  const courier = order.fulfilment === 'pickme_flash' ? 'PickMe Flash' : 'Uber Parcel';
+  const how =
+    order.fulfilment === 'pickup'
+      ? `Pickup${seller.pickupLocation ? ' from ' + seller.pickupLocation : ''}`
+      : `Delivery by ${courier} to ${order.address}`;
+
+  const type = req.query.type || 'confirm';
+  let text;
+  if (type === 'confirm') {
+    text = `Hi ${order.customerName}, your order is confirmed! ${items}. Total: ${fmt(order.total)}. ${how} on ${date}.`;
+    if (order.paymentStatus === 'unpaid' && seller.paymentDetails) text += ` Payment: ${seller.paymentDetails}.`;
+    text += ` Thank you! - ${shop}`;
+  } else if (type === 'ready') {
+    text = `Hi ${order.customerName}, your order (${items}) is ready! ${how}. - ${shop}`;
+  } else if (type === 'payment') {
+    text = `Hi ${order.customerName}, a friendly reminder that ${fmt(order.total)} is pending for your order (${items}) on ${date}.`;
+    if (seller.paymentDetails) text += ` Payment: ${seller.paymentDetails}.`;
+    text += ` Thank you! - ${shop}`;
+  } else {
+    return res.status(400).json({ error: 'Unknown message type' });
+  }
+
+  res.json({ text, link: `https://wa.me/${toWa(order.phone)}?text=${encodeURIComponent(text)}` });
+});
+
 
 router.put('/:id', async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Not found' });
