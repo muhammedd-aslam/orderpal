@@ -29,3 +29,12 @@ label { display: grid; font-size: 14px; color: #7a6a5c; }
 .notice { padding: 12px; border-radius: 10px; margin-bottom: 16px; }
 .notice.ok { background: #dcfce7; color: #14532d; }
 .notice.warn { background: #fef3c7; color: #78350f; }
+
+.tabs { display: flex; gap: 6px; margin: 12px 0; overflow-x: auto; }
+.tab { background: #fff; color: #c2410c; border: 1px solid #c2410c; padding: 8px 14px; font-size: 14px; border-radius: 20px; }
+.tab.active { background: #c2410c; color: #fff; }
+.between { justify-content: space-between; align-items: center; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; background: #e7e5e4; }
+.badge.paid { background: #dcfce7; color: #14532d; }
+.badge.unpaid { background: #fee2e2; color: #7f1d1d; }
+.card .notice { margin: 0; }

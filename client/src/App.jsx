@@ -4,6 +4,8 @@ import Login from './pages/Login';
 import Home from './pages/Home';
 import Items from './pages/Items';
 import NewOrder from './pages/NewOrder';
+import Orders from './pages/Orders';
+
 
 function Protected({ children }) {
   const { seller, loading } = useAuth();
@@ -18,6 +20,7 @@ export default function App() {
       <Route path="/" element={<Protected><Home /></Protected>} />
       <Route path="/items" element={<Protected><Items /></Protected>} />
       <Route path="/orders/new" element={<Protected><NewOrder /></Protected>} />
+      <Route path="/orders" element={<Protected><Orders /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
