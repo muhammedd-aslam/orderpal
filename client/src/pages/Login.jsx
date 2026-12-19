@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
+import Parcel from '../Parcel';
 
 export default function Login() {
   const { seller, login, register } = useAuth();
@@ -29,6 +30,7 @@ export default function Login() {
 
   return (
     <main className="auth">
+      <div className="stage"><Parcel /><div className="ground" /></div>  
       <h1>OrderPal</h1>
       <p className="tagline">Never lose a pre-order again.</p>
       <form onSubmit={submit}>
