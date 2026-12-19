@@ -1,55 +1,85 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
+import { Icon } from '../Icons';
 import Parcel from '../Parcel';
-import {Icon} from '../Icons';
 import CountUp from '../CountUp';
+import Avatar from '../Avatar';
 
 const money = (n) => 'Rs. ' + (n || 0).toLocaleString('en-US');
 const day = (d) => new Date(d).toLocaleDateString('en-CA');
+const authHeaders = () => ({ 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('orderpal_token') });
 
 export default function Home() {
   const [orders, setOrders] = useState([]);
-  const [me, setMe] = useState(null);
+  const [brand, setBrand] = useState({});
 
   useEffect(() => {
     api('/orders').then((r) => setOrders(Array.isArray(r) ? r : r.orders || [])).catch(() => {});
-    api('/me').then(setMe).catch(() => {});
+    api('/brand').then(setBrand).catch(() => {});
   }, []);
 
+  const changeAvatar = async (avatar) => {
+    setBrand((b) => ({ ...b, avatar }));
+    await fetch('/api/brand', { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ avatar }) });
+  };
+
   const live = orders.filter((o) => o.status !== 'cancelled');
-  const today = day(new Date());
-  const dueToday = live.filter((o) => day(o.pickupDate) === today).length;
+  const todays = live.filter((o) => day(o.pickupDate) === day(new Date()));
   const unpaid = live.filter((o) => o.paymentStatus !== 'paid').reduce((s, o) => s + o.total, 0);
   const received = live.filter((o) => o.paymentStatus === 'paid').reduce((s, o) => s + o.total, 0);
   const review = live.filter((o) => o.flagged).length;
-  const name = me?.name || me?.seller?.name || 'there';
-
-  const logout = () => { localStorage.removeItem('orderpal_token'); window.location.href = '/login'; };
+  const title = brand.businessName || brand.name || 'Your business';
+  const dateText = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
     <main className="home">
-      <p className="muted">Hi, {name} </p>
+      <header className="top">
+        <Avatar src={brand.avatar} onChange={changeAvatar} size={60} />
+        <div>
+          <h1 className="biz">{title}</h1>
+          <div className="muted">{dateText}</div>
+        </div>
+      </header>
+
       <section className="hero">
         <div>
-        <div className="muted light">Due today</div>
-        <div className="big"><CountUp to={dueToday} /></div>
-        <div className="pair"><span>Unpaid</span><b><CountUp to={unpaid} format={money} /></b></div>
-        <div className="pair"><span>Received</span><b><CountUp to={received} format={money} /></b></div></div>
+          <div className="muted light">Due today</div>
+          <div className="big"><CountUp to={todays.length} /></div>
+          <div className="pair"><span>Unpaid</span><b><CountUp to={unpaid} format={money} /></b></div>
+          <div className="pair"><span>Received</span><b><CountUp to={received} format={money} /></b></div>
+        </div>
         <div className="hero-parcel"><Parcel /></div>
       </section>
 
       {review > 0 && (
-  <Link to="/orders" className="notice warn alert"><Icon name="alert" size={20} /> {review} order{review > 1 ? 's' : ''} need review</Link>
-)}
+        <Link to="/orders" className="notice warn alert"><Icon name="alert" size={20} /> {review} order{review > 1 ? 's' : ''} need review</Link>
+      )}
 
-<div className="tiles">
-  <Link to="/orders" className="tile"><i className="ibox"><Icon name="orders" /></i><span>Orders</span></Link>
-  <Link to="/items" className="tile"><i className="ibox"><Icon name="items" /></i><span>Items</span></Link>
-  <Link to="/windows" className="tile"><i className="ibox"><Icon name="clock" /></i><span>Order windows</span></Link>
-  <Link to="/settings" className="tile"><i className="ibox"><Icon name="settings" /></i><span>Settings</span></Link>
-</div>
-      <button className="link" onClick={logout}>Log out</button>
+      <div className="tiles">
+        <Link to="/orders" className="tile"><i className="ibox"><Icon name="orders" /></i><span>Orders</span></Link>
+        <Link to="/items" className="tile"><i className="ibox"><Icon name="items" /></i><span>Items</span></Link>
+        <Link to="/windows" className="tile"><i className="ibox"><Icon name="clock" /></i><span>Order windows</span></Link>
+        <Link to="/settings" className="tile"><i className="ibox"><Icon name="settings" /></i><span>Settings</span></Link>
+      </div>
+
+      <div className="row between sec"><h2>Today's orders</h2><Link to="/orders">See all</Link></div>
+      {todays.length === 0 ? (
+        <p className="muted">Nothing due today.</p>
+      ) : (
+        <ul className="list">
+          {todays.map((o) => (
+            <li key={o._id} className="card">
+              <div className="row between"><strong>{o.customerName}</strong><b>{money(o.total)}</b></div>
+              <div className="muted">{(o.lines || []).map((l) => `${l.quantity} × ${l.name}`).join(', ')}</div>
+              <div className="row">
+                <span className="badge">{o.status}</span>
+                <span className={'badge ' + o.paymentStatus}>{o.paymentStatus}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </main>
   );
 }

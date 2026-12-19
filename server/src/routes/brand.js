@@ -7,15 +7,25 @@ const router = Router();
 router.use(requireAuth);
 
 router.get('/', async (req, res) => {
-  const s = await Seller.findById(req.sellerId).select('accent');
-  res.json({ accent: s?.accent || null });
+  const s = await Seller.findById(req.sellerId).select('accent avatar businessName name');
+  res.json({ accent: s?.accent || null, avatar: s?.avatar || null, businessName: s?.businessName || '', name: s?.name || '' });
 });
 
 router.put('/', async (req, res) => {
-  const accent = String(req.body.accent || '');
-  if (!/^#[0-9a-fA-F]{6}$/.test(accent)) return res.status(400).json({ error: 'Invalid colour' });
-  await Seller.updateOne({ _id: req.sellerId }, { accent });
-  res.json({ accent });
+  const set = {};
+  const { accent, avatar } = req.body;
+  if (accent !== undefined) {
+    if (!/^#[0-9a-fA-F]{6}$/.test(String(accent))) return res.status(400).json({ error: 'Invalid colour' });
+    set.accent = accent;
+  }
+  if (avatar !== undefined) {
+    const a = String(avatar);
+    if (a !== '' && !/^data:image\/(jpeg|png|webp);base64,/.test(a)) return res.status(400).json({ error: 'Invalid image' });
+    if (a.length > 300000) return res.status(400).json({ error: 'Image too large' });
+    set.avatar = a;
+  }
+  await Seller.updateOne({ _id: req.sellerId }, set);
+  res.json({ ok: true });
 });
 
 export default router;

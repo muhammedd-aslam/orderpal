@@ -14,7 +14,7 @@ import brandRoutes from './routes/brand.js';
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({limit: '1mb'}));
 app.use('/api/auth', authRoutes);
 app.use('/api/brand', brandRoutes);
 app.use('/api/auth', passwordRoutes);

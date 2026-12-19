@@ -10,6 +10,7 @@ const sellerSchema = new mongoose.Schema(
     paymentDetails: { type: String, trim: true, default: '' },
     resetTokenHash: String,
     resetExpires: Date,
+    avatar: String,
     accent: String
   },
   { timestamps: true }
