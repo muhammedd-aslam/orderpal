@@ -7,7 +7,8 @@ import NewOrder from './pages/NewOrder';
 import Orders from './pages/Orders';
 import Settings from './pages/Settings';
 import Windows from './pages/Windows';
-
+import Forgot from './pages/Forgot';
+import Reset from './pages/Reset';
 
 function Protected({ children }) {
   const { seller, loading } = useAuth();
@@ -25,6 +26,8 @@ export default function App() {
       <Route path="/orders" element={<Protected><Orders /></Protected>} />
       <Route path="/settings" element={<Protected><Settings /></Protected>} />
       <Route path="/windows" element={<Protected><Windows /></Protected>} />
+      <Route path="/forgot" element={<Forgot />} />
+      <Route path="/reset" element={<Reset />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

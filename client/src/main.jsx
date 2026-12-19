@@ -4,12 +4,14 @@ import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './AuthContext';
 import App from './App';
 import './index.css';
+import Nav from './Nav';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
         <App />
+        <Nav />
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>

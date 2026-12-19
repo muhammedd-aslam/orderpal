@@ -9,11 +9,13 @@ import itemRoutes from './routes/items.js';
 import orderRoutes from './routes/orders.js'; 
 import windowRoutes from './routes/windows.js';
 import settingsRoutes from './routes/settings.js';
+import passwordRoutes from './routes/password.js';
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 app.use('/api/auth', authRoutes);
+app.use('/api/auth', passwordRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/items', itemRoutes);
 app.use('/api/windows', windowRoutes);
