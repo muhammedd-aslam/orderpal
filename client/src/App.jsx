@@ -5,6 +5,8 @@ import Home from './pages/Home';
 import Items from './pages/Items';
 import NewOrder from './pages/NewOrder';
 import Orders from './pages/Orders';
+import Settings from './pages/Settings';
+import Windows from './pages/Windows';
 
 
 function Protected({ children }) {
@@ -21,6 +23,8 @@ export default function App() {
       <Route path="/items" element={<Protected><Items /></Protected>} />
       <Route path="/orders/new" element={<Protected><NewOrder /></Protected>} />
       <Route path="/orders" element={<Protected><Orders /></Protected>} />
+      <Route path="/settings" element={<Protected><Settings /></Protected>} />
+      <Route path="/windows" element={<Protected><Windows /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

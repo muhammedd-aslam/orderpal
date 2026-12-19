@@ -10,6 +10,8 @@ export default function Home() {
       <p><Link to="/orders">Orders</Link></p>
       <p><Link to="/orders/new">+ New order</Link></p>
       <p><Link to="/items">Manage items</Link></p>
+      <p><Link to="/windows">Order windows</Link></p>
+      <p><Link to="/settings">Settings</Link></p>
       <button onClick={logout}>Log out</button>
     </main>
   );

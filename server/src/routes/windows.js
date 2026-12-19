@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import Window from '../models/Window.js';
 import requireAuth from '../middleware/auth.js';
+import mongoose from 'mongoose';
 
 const router = Router();
 router.use(requireAuth);
@@ -26,6 +27,13 @@ router.put('/', async (req, res) => {
 
 router.get('/', async (req, res) => {
   res.json(await Window.find({ seller: req.sellerId }).sort('pickupDate'));
+});
+
+router.delete('/:id', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Not found' });
+  const w = await Window.findOneAndDelete({ _id: req.params.id, seller: req.sellerId });
+  if (!w) return res.status(404).json({ error: 'Not found' });
+  res.status(204).end();
 });
 
 export default router;
