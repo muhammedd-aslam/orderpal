@@ -12,8 +12,7 @@ export default function Nav() {
   return (
     <nav className="nav">
       <NavLink to="/" end><Icon name="home" /><span>Home</span></NavLink>
-      <NavLink to="/orders"><Icon name="orders" /><span>Orders</span></NavLink>
-      <NavLink to="/orders/new" className="plus" aria-label="New order"><Icon name="plus" size={26} /></NavLink>
+<NavLink to="/orders" end><Icon name="orders" /><span>Orders</span></NavLink>      <NavLink to="/orders/new" className="plus" aria-label="New order"><Icon name="plus" size={26} /></NavLink>
       <NavLink to="/items"><Icon name="items" /><span>Items</span></NavLink>
       <NavLink to="/settings"><Icon name="settings" /><span>Settings</span></NavLink>
     </nav>

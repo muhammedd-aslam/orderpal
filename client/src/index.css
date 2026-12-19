@@ -181,3 +181,27 @@ body { background: radial-gradient(circle at 90% 0%, color-mix(in srgb, var(--a2
     0 18px 34px -10px rgba(20, 22, 27, .45),
     inset 0 1px 0 #fff;
 }
+
+.thumb { width: 56px; height: 56px; flex: none; border-radius: 16px; overflow: hidden; display: grid; place-items: center; color: var(--muted); background: #eef0f3; box-shadow: inset 0 0 0 1px rgba(20, 22, 27, .06); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.itemrow { display: flex; gap: 12px; align-items: center; }
+.imgpick { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.filebtn { display: inline-block; padding: 9px 14px; font-size: 14px; font-weight: 600; color: var(--ink); background: #fff; border-radius: 18px; box-shadow: var(--shadow); cursor: pointer; }
+
+.seg { display: inline-flex; padding: 4px; margin: 4px 0 8px; border-radius: 30px; background: #fff; box-shadow: var(--shadow); }
+.seg button { padding: 7px 14px; font-size: 13px; color: var(--muted); background: none; box-shadow: none; border-radius: 24px; }
+.seg button.on { color: #fff; background: var(--dark); }
+.seg button:active { box-shadow: none; transform: none; }
+.grp { display: flex; align-items: center; gap: 8px; margin: 18px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.count { padding: 1px 9px; border-radius: 20px; font-size: 12px; color: #fff; background: var(--dark); letter-spacing: 0; }
+.grp + .list { margin-top: 8px; }
+
+.nav { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; justify-items: center; padding: 8px 6px; }
+.nav a { flex-direction: column; justify-content: center; gap: 2px; width: 100%; max-width: 70px; padding: 8px 4px; }
+.nav a span, .nav a.active span { display: block; font-size: 11px; font-weight: 600; line-height: 1.1; }
+.nav a.plus { width: 56px; height: 56px; max-width: none; padding: 0; margin-top: -28px; }
+
+.card.faded { opacity: .6; }
+.done summary { cursor: pointer; margin: 20px 0 0; font-weight: 600; color: var(--muted); }
+.done .list { margin-top: 10px; }
+button.more { min-width: 46px; font-weight: 800; letter-spacing: 2px; }

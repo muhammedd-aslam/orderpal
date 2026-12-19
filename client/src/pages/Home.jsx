@@ -26,6 +26,7 @@ export default function Home() {
 
   const live = orders.filter((o) => o.status !== 'cancelled');
   const todays = live.filter((o) => day(o.pickupDate) === day(new Date()));
+  const open = todays.filter((o) => !(o.status === 'delivered' && o.paymentStatus === 'paid'));
   const unpaid = live.filter((o) => o.paymentStatus !== 'paid').reduce((s, o) => s + o.total, 0);
   const received = live.filter((o) => o.paymentStatus === 'paid').reduce((s, o) => s + o.total, 0);
   const review = live.filter((o) => o.flagged).length;
@@ -45,7 +46,7 @@ export default function Home() {
       <section className="hero">
         <div>
           <div className="muted light">Due today</div>
-          <div className="big"><CountUp to={todays.length} /></div>
+          <div className="big"><CountUp to={open.length} /></div>
           <div className="pair"><span>Unpaid</span><b><CountUp to={unpaid} format={money} /></b></div>
           <div className="pair"><span>Received</span><b><CountUp to={received} format={money} /></b></div>
         </div>
@@ -64,11 +65,11 @@ export default function Home() {
       </div>
 
       <div className="row between sec"><h2>Today's orders</h2><Link to="/orders">See all</Link></div>
-      {todays.length === 0 ? (
-        <p className="muted">Nothing due today.</p>
+      {open.length === 0 ? (
+        <p className="muted">{todays.length > 0 ? 'All done for today.' : 'Nothing due today.'}</p>
       ) : (
         <ul className="list">
-          {todays.map((o) => (
+          {open.map((o) => (
             <li key={o._id} className="card">
               <div className="row between"><strong>{o.customerName}</strong><b>{money(o.total)}</b></div>
               <div className="muted">{(o.lines || []).map((l) => `${l.quantity} × ${l.name}`).join(', ')}</div>
