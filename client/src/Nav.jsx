@@ -1,10 +1,13 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { Icon } from './Icons';
+import { syncAccent } from './theme';
+import { useEffect } from 'react';
 
 export default function Nav() {
   useLocation();
   let token = null;
   try { token = localStorage.getItem('orderpal_token'); } catch { /* ignore */ }
+   useEffect(() => { if (token) syncAccent(); }, [token]);
   if (!token) return null;
   return (
     <nav className="nav">

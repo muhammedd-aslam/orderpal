@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import Parcel from '../Parcel';
 import {Icon} from '../Icons';
+import CountUp from '../CountUp';
 
 const money = (n) => 'Rs. ' + (n || 0).toLocaleString('en-US');
 const day = (d) => new Date(d).toLocaleDateString('en-CA');
@@ -31,11 +32,10 @@ export default function Home() {
       <p className="muted">Hi, {name} </p>
       <section className="hero">
         <div>
-          <div className="muted light">Due today</div>
-          <div className="big">{dueToday}</div>
-          <div className="pair"><span>Unpaid</span><b>{money(unpaid)}</b></div>
-          <div className="pair"><span>Received</span><b>{money(received)}</b></div>
-        </div>
+        <div className="muted light">Due today</div>
+        <div className="big"><CountUp to={dueToday} /></div>
+        <div className="pair"><span>Unpaid</span><b><CountUp to={unpaid} format={money} /></b></div>
+        <div className="pair"><span>Received</span><b><CountUp to={received} format={money} /></b></div></div>
         <div className="hero-parcel"><Parcel /></div>
       </section>
 

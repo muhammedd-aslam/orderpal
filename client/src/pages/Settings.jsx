@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
+import AccentPicker from '../AccentPicker';
 
 export default function Settings() {
   const [form, setForm] = useState({ businessName: '', pickupLocation: '', paymentDetails: '' });
@@ -52,6 +53,7 @@ export default function Settings() {
         {msg && <p className="notice ok" role="status">{msg}</p>}
         <button>Save settings</button>
       </form>
+      <AccentPicker />
     </main>
   );
 }

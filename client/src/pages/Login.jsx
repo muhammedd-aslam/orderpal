@@ -38,8 +38,18 @@ export default function Login() {
     setConfirm('');
   };
 
+  const tilt = (e) => {
+  const s = e.currentTarget.style;
+  s.setProperty('--ry', ((e.clientX / window.innerWidth) - 0.5) * 30 + 'deg');
+  s.setProperty('--rx', -((e.clientY / window.innerHeight) - 0.5) * 30 + 'deg');
+};
+const untilt = (e) => {
+  e.currentTarget.style.setProperty('--ry', '0deg');
+  e.currentTarget.style.setProperty('--rx', '0deg');
+};
+
   return (
-    <main className="auth">
+    <main className="auth" onPointerMove={tilt} onPointerLeave={untilt}>
       <div className="stage"><Parcel /><div className="ground" /></div>
       <h1>OrderPal</h1>
       <p className="tagline">Never lose a pre-order again.</p>

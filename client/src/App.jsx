@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import Login from './pages/Login';
 import Home from './pages/Home';
@@ -10,6 +10,8 @@ import Windows from './pages/Windows';
 import Forgot from './pages/Forgot';
 import Reset from './pages/Reset';
 
+
+
 function Protected({ children }) {
   const { seller, loading } = useAuth();
   if (loading) return <p className="center">Loading...</p>;
@@ -17,7 +19,9 @@ function Protected({ children }) {
 }
 
 export default function App() {
+  const location = useLocation();
   return (
+    <div key={location.pathname} className="page-anim">
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Protected><Home /></Protected>} />
@@ -30,5 +34,6 @@ export default function App() {
       <Route path="/reset" element={<Reset />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </div>
   );
 }

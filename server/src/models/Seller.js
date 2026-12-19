@@ -9,7 +9,8 @@ const sellerSchema = new mongoose.Schema(
     pickupLocation: { type: String, trim: true, default: '' },
     paymentDetails: { type: String, trim: true, default: '' },
     resetTokenHash: String,
-    resetExpires: Date
+    resetExpires: Date,
+    accent: String
   },
   { timestamps: true }
 );

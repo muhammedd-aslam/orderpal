@@ -123,3 +123,37 @@ button.eye:active { transform: translateY(-50%) scale(.9); box-shadow: none; }
 .tile { gap: 12px; }
 .alert { display: flex; align-items: center; gap: 8px; }
 .nav a svg { flex: none; }
+
+.swatches { display: flex; gap: 14px; flex-wrap: wrap; margin: 6px 0; }
+button.sw { width: 38px; height: 38px; padding: 0; border-radius: 50%; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 8px 12px -4px rgba(20, 22, 27, .35); }
+button.sw.on { outline: 3px solid var(--ink); outline-offset: 3px; }
+.custom { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.custom input { width: 60px; height: 42px; padding: 3px; border-radius: 12px; }
+
+button { box-shadow: 0 12px 22px -6px color-mix(in srgb, var(--a2) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, .35); }
+button:active { box-shadow: 0 5px 10px -4px color-mix(in srgb, var(--a2) 50%, transparent); }
+input:focus, select:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--a2) 15%, transparent); }
+.nav a.active { box-shadow: 0 10px 16px -6px color-mix(in srgb, var(--a2) 60%, transparent); }
+.home .hero { background: radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--a2) 45%, transparent), transparent 50%), linear-gradient(135deg, #22252c, #0b0c0f); }
+body { background: radial-gradient(circle at 90% 0%, color-mix(in srgb, var(--a2) 10%, transparent), transparent 40%), var(--bg); }
+
+.page-anim { animation: pageIn .38s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(16px) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes iconpop { 0% { transform: scale(.7); } 60% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes pulse { 50% { opacity: .35; } }
+
+.card { animation-fill-mode: backwards; }
+.list > :nth-child(2), .tiles > :nth-child(2) { animation-delay: .05s; }
+.list > :nth-child(3), .tiles > :nth-child(3) { animation-delay: .1s; }
+.list > :nth-child(4), .tiles > :nth-child(4) { animation-delay: .15s; }
+.list > :nth-child(5) { animation-delay: .2s; }
+.list > :nth-child(n+6) { animation-delay: .25s; }
+.tile { animation: rise .45s cubic-bezier(.2, .8, .2, 1) backwards; }
+.home .hero { animation: pop .55s cubic-bezier(.2, .9, .3, 1.15) backwards; }
+.notice.ok { animation: pop .4s cubic-bezier(.2, .9, .3, 1.2); }
+.nav a.active svg { animation: iconpop .38s ease-out; }
+.center { animation: pulse 1.3s ease-in-out infinite; }
+
+.stage { transform: perspective(700px) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); transition: transform .25s ease-out; }
+@media (hover: hover) { .tile:hover { transform: translateY(-4px); } .tab:hover { transform: translateY(-1px); } }
