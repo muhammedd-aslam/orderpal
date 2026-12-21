@@ -11,6 +11,7 @@ const sellerSchema = new mongoose.Schema(
     resetTokenHash: String,
     resetExpires: Date,
     avatar: String,
+    mapsLink: String,
     accent: String
   },
   { timestamps: true }

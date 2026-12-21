@@ -5,6 +5,7 @@ import { Icon } from '../Icons';
 import Parcel from '../Parcel';
 import CountUp from '../CountUp';
 import Avatar from '../Avatar';
+import OrderLines from '../OrderLines';
 
 const money = (n) => 'Rs. ' + (n || 0).toLocaleString('en-US');
 const day = (d) => new Date(d).toLocaleDateString('en-CA');
@@ -13,10 +14,12 @@ const authHeaders = () => ({ 'Content-Type': 'application/json', Authorization: 
 export default function Home() {
   const [orders, setOrders] = useState([]);
   const [brand, setBrand] = useState({});
+  const [images, setImages] = useState({});
 
   useEffect(() => {
     api('/orders').then((r) => setOrders(Array.isArray(r) ? r : r.orders || [])).catch(() => {});
     api('/brand').then(setBrand).catch(() => {});
+    api('/items').then((l) => setImages(Object.fromEntries(l.map((i) => [i._id, i.image])))).catch(() => {});
   }, []);
 
   const changeAvatar = async (avatar) => {
@@ -69,14 +72,16 @@ export default function Home() {
         <p className="muted">{todays.length > 0 ? 'All done for today.' : 'Nothing due today.'}</p>
       ) : (
         <ul className="list">
-          {open.map((o) => (
-            <li key={o._id} className="card">
-              <div className="row between"><strong>{o.customerName}</strong><b>{money(o.total)}</b></div>
-              <div className="muted">{(o.lines || []).map((l) => `${l.quantity} × ${l.name}`).join(', ')}</div>
-              <div className="row">
-                <span className="badge">{o.status}</span>
-                <span className={'badge ' + o.paymentStatus}>{o.paymentStatus}</span>
-              </div>
+                    {open.map((o) => (
+            <li key={o._id}>
+              <Link to={`/orders?focus=${o._id}`} className="card tap">
+                <div className="row between"><strong>{o.customerName}</strong><b>{money(o.total)}</b></div>
+                <OrderLines lines={o.lines || []} images={images} />
+                <div className="row">
+                  <span className="badge">{o.status}</span>
+                  <span className={'badge ' + o.paymentStatus}>{o.paymentStatus}</span>
+                </div>
+              </Link>
             </li>
           ))}
         </ul>

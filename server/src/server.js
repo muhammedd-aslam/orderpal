@@ -11,11 +11,15 @@ import windowRoutes from './routes/windows.js';
 import settingsRoutes from './routes/settings.js';
 import passwordRoutes from './routes/password.js';
 import brandRoutes from './routes/brand.js';
+import orderEditRoutes from './routes/orderEdit.js';
+import messageRoutes from './routes/messages.js';
 
 const app = express();
 app.use(cors());
 app.use(express.json({limit: '1mb'}));
 app.use('/api/auth', authRoutes);
+app.use('/api/orders', orderEditRoutes);
+app.use('/api/orders', messageRoutes);
 app.use('/api/brand', brandRoutes);
 app.use('/api/auth', passwordRoutes);
 app.use('/api/orders', orderRoutes);

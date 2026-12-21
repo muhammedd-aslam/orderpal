@@ -3,6 +3,7 @@ import { z } from 'zod';
 import Seller from '../models/Seller.js';
 import requireAuth from '../middleware/auth.js';
 
+
 const router = Router();
 router.use(requireAuth);
 

@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { Icon } from '../Icons';
+import OrderLines from '../OrderLines';
+import SendDialog from '../SendDialog';
 
 const money = (n) => 'Rs. ' + n.toLocaleString('en-US');
 const localDate = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -33,12 +35,23 @@ const dateLabel = (iso) => {
 };
 
 export default function Orders() {
-  const [tab, setTab] = useState('today');
+  const [params] = useSearchParams();
+  const focus = params.get('focus');
+  const [tab, setTab] = useState(focus ? 'all' : 'today');
   const [group, setGroup] = useState('date');
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [menu, setMenu] = useState(null);
+  const [images, setImages] = useState({});
+  const [brand, setBrand] = useState({});
+  const [dlg, setDlg] = useState(null);
+  const scrolled = useRef(false);
+
+  useEffect(() => {
+    api('/items').then((l) => setImages(Object.fromEntries(l.map((i) => [i._id, i.image])))).catch(() => {});
+    api('/brand').then(setBrand).catch(() => {});
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -48,6 +61,12 @@ export default function Orders() {
       .finally(() => live && setLoading(false));
     return () => { live = false; };
   }, [tab]);
+
+  useEffect(() => {
+    if (!focus || loading || scrolled.current) return;
+    const el = document.getElementById('o-' + focus);
+    if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); scrolled.current = true; }
+  }, [focus, loading, orders]);
 
   const pick = (key) => {
     if (key === tab) return;
@@ -70,17 +89,6 @@ export default function Orders() {
   const cancel = (id) => {
     setMenu(null);
     if (confirm('Cancel this order?')) update(id, { status: 'cancelled', flagged: false });
-  };
-
-  const send = async (id, type) => {
-    const w = window.open('', '_blank');
-    try {
-      const m = await api(`/orders/${id}/message?type=${type}`);
-      w.location.href = m.link;
-    } catch (err) {
-      w.close();
-      setError(err.message);
-    }
   };
 
   const visible = orders.filter(
@@ -109,19 +117,27 @@ export default function Orders() {
     g.items.push(o);
   });
 
+  const primary = (o) => {
+    if (o.flagged) return { label: 'Accept', run: () => update(o._id, { flagged: false }) };
+    if (o.status === 'cancelled') return null;
+    if (NEXT[o.status]) return { label: `Mark ${NEXT[o.status]}`, run: () => update(o._id, { status: NEXT[o.status] }) };
+    if (o.paymentStatus === 'unpaid') return { label: 'Mark paid', run: () => update(o._id, { paymentStatus: 'paid' }) };
+    return null;
+  };
+
   const renderCard = (o, faded) => {
-    const canCancel = o.status !== 'delivered' && o.status !== 'cancelled';
-    const canMsg = o.status === 'ready';
-    const open = o.status !== 'cancelled';
+    const p = primary(o);
+    const hasMenu = o.status !== 'cancelled' && !(o.status === 'delivered' && o.paymentStatus === 'paid');
     return (
-      <li key={o._id} className={'card' + (faded ? ' faded' : '')}>
+      <li key={o._id} id={'o-' + o._id} className={'card' + (faded ? ' faded' : '') + (o._id === focus ? ' hl' : '')}>
         <div className="row between">
           <strong>{o.customerName}</strong>
           <span className="muted">{o.pickupDate.slice(0, 10)}</span>
         </div>
         <div className="muted">{o.phone} · {HOW[o.fulfilment]}{o.address ? ` · ${o.address}` : ''}</div>
-        <div>{o.lines.map((l) => `${l.quantity} × ${l.name}`).join(', ')}</div>
-        {o.notes && <div className="muted">Note: {o.notes}</div>}
+        <OrderLines lines={o.lines} images={images} />
+        {o.notes && <div className="note">{o.notes}</div>}
+        {o.flagged && <div className="notice warn alert"><Icon name="alert" size={18} /> {o.flagReason}</div>}
         <div className="row between">
           <strong>{money(o.total)}</strong>
           <span>
@@ -129,31 +145,11 @@ export default function Orders() {
             <span className={o.paymentStatus === 'paid' ? 'badge paid' : 'badge unpaid'}>{o.paymentStatus}</span>
           </span>
         </div>
-        {o.flagged && <div className="notice warn alert"><Icon name="alert" size={18} /> {o.flagReason}</div>}
-
-        {o.flagged ? (
-          <div className="row">
-            <button onClick={() => update(o._id, { flagged: false })}>Accept</button>
-            <button className="ghost danger" onClick={() => cancel(o._id)}>Cancel</button>
+        {(p || hasMenu) && (
+          <div className="acts">
+            {p && <button onClick={p.run}>{p.label}</button>}
+            {hasMenu && <button className="ghost more" aria-label="More actions" onClick={() => setMenu(o._id)}>⋯</button>}
           </div>
-        ) : (
-          open && (
-            <>
-              <div className="row">
-                {NEXT[o.status] && <button onClick={() => update(o._id, { status: NEXT[o.status] })}>Mark {NEXT[o.status]}</button>}
-                {o.paymentStatus === 'unpaid' && <button className="ghost" onClick={() => update(o._id, { paymentStatus: 'paid' })}>Mark paid</button>}
-              </div>
-              <div className="row">
-                {canMsg && <button className="ghost" onClick={() => send(o._id, 'ready')}>Send ready message</button>}
-                {o.paymentStatus === 'unpaid' && <button className="ghost" onClick={() => send(o._id, 'payment')}>Payment reminder</button>}
-                {canCancel && (
-                  menu === o._id
-                    ? <button className="ghost danger" onClick={() => cancel(o._id)}>Cancel order</button>
-                    : <button className="ghost more" aria-label="More actions" onClick={() => setMenu(o._id)}>⋯</button>
-                )}
-              </div>
-            </>
-          )
         )}
       </li>
     );
@@ -196,6 +192,26 @@ export default function Orders() {
           <ul className="list">{completed.map((o) => renderCard(o, true))}</ul>
         </details>
       )}
+
+            {menu && (() => {
+        const so = orders.find((o) => o._id === menu);
+        if (!so) return null;
+        const go = (fn) => () => { setMenu(null); fn(); };
+        return (
+          <div className="modal sheetwrap" onClick={() => setMenu(null)}>
+            <div className="sheet actions" onClick={(e) => e.stopPropagation()}>
+              <strong>{so.customerName}</strong>
+              {so.paymentStatus === 'unpaid' && <button className="act" onClick={go(() => update(so._id, { paymentStatus: 'paid' }))}>Mark paid</button>}
+              {so.status !== 'delivered' && <Link className="act" to={`/orders/${so._id}/edit`}>Edit order</Link>}
+              {so.status === 'ready' && <button className="act" onClick={go(() => setDlg({ order: so, type: 'ready' }))}>Send ready message</button>}
+              {so.paymentStatus === 'unpaid' && <button className="act" onClick={go(() => setDlg({ order: so, type: 'payment' }))}>Payment reminder</button>}
+              {so.status !== 'delivered' && <button className="act danger" onClick={() => cancel(so._id)}>Cancel order</button>}
+            </div>
+          </div>
+        );
+      })()}
+
+      {dlg && <SendDialog order={dlg.order} type={dlg.type} brand={brand} onClose={() => setDlg(null)} onError={setError} />}
     </main>
   );
 }

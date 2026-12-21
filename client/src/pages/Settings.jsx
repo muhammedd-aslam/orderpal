@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import AccentPicker from '../AccentPicker';
 import LogoutButton from '../LogoutButton';
+import MapsLink from '../MapsLink';
 
 export default function Settings() {
   const [form, setForm] = useState({ businessName: '', pickupLocation: '', paymentDetails: '' });
@@ -54,6 +55,7 @@ export default function Settings() {
         {msg && <p className="notice ok" role="status">{msg}</p>}
         <button>Save settings</button>
       </form>
+      <MapsLink />
       <AccentPicker />
       <LogoutButton />
     </main>

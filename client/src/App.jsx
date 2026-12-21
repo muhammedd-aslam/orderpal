@@ -9,6 +9,7 @@ import Settings from './pages/Settings';
 import Windows from './pages/Windows';
 import Forgot from './pages/Forgot';
 import Reset from './pages/Reset';
+import EditOrder from './pages/EditOrder';
 
 
 
@@ -32,6 +33,7 @@ export default function App() {
       <Route path="/windows" element={<Protected><Windows /></Protected>} />
       <Route path="/forgot" element={<Forgot />} />
       <Route path="/reset" element={<Reset />} />
+      <Route path="/orders/:id/edit" element={<Protected><EditOrder /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     </div>
