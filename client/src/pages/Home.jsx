@@ -6,19 +6,21 @@ import Parcel from '../Parcel';
 import CountUp from '../CountUp';
 import Avatar from '../Avatar';
 import OrderLines from '../OrderLines';
+import EmptyState from '../EmptyState';
+import { cache } from '../cache';
 
 const money = (n) => 'Rs. ' + (n || 0).toLocaleString('en-US');
 const day = (d) => new Date(d).toLocaleDateString('en-CA');
 const authHeaders = () => ({ 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('orderpal_token') });
 
 export default function Home() {
-  const [orders, setOrders] = useState([]);
-  const [brand, setBrand] = useState({});
+  const [orders, setOrders] = useState(cache.orders || []);
+  const [brand, setBrand] = useState(cache.brand || {});
   const [images, setImages] = useState({});
 
-  useEffect(() => {
-    api('/orders').then((r) => setOrders(Array.isArray(r) ? r : r.orders || [])).catch(() => {});
-    api('/brand').then(setBrand).catch(() => {});
+    useEffect(() => {
+    api('/orders').then((r) => { const l = Array.isArray(r) ? r : r.orders || []; cache.orders = l; setOrders(l); }).catch(() => {});
+    api('/brand').then((b) => { cache.brand = b; setBrand(b); }).catch(() => {});
     api('/items').then((l) => setImages(Object.fromEntries(l.map((i) => [i._id, i.image])))).catch(() => {});
   }, []);
 
@@ -69,8 +71,7 @@ export default function Home() {
 
       <div className="row between sec"><h2>Today's orders</h2><Link to="/orders">See all</Link></div>
       {open.length === 0 ? (
-        <p className="muted">{todays.length > 0 ? 'All done for today.' : 'Nothing due today.'}</p>
-      ) : (
+<EmptyState title={todays.length > 0 ? 'All done for today' : 'Nothing due today'} sub="New orders will show up here." />      ) : (
         <ul className="list">
                     {open.map((o) => (
             <li key={o._id}>

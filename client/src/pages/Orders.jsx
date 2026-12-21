@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { api } from '../api';
 import { Icon } from '../Icons';
 import OrderLines from '../OrderLines';
 import SendDialog from '../SendDialog';
+import Skeleton from '../Skeleton';
+import EmptyState from '../EmptyState';
+import { cache } from '../cache';
 
 const money = (n) => 'Rs. ' + n.toLocaleString('en-US');
 const localDate = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -39,24 +43,26 @@ export default function Orders() {
   const focus = params.get('focus');
   const [tab, setTab] = useState(focus ? 'all' : 'today');
   const [group, setGroup] = useState('date');
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [orders, setOrders] = useState(() => cache['o' + QUERY[tab]()] || []);
+  const [loading, setLoading] = useState(() => !cache['o' + QUERY[tab]()]);
   const [error, setError] = useState('');
   const [menu, setMenu] = useState(null);
-  const [images, setImages] = useState({});
-  const [brand, setBrand] = useState({});
+  const [images, setImages] = useState(cache.images || {});
+  const [brand, setBrand] = useState(cache.brand || {});
   const [dlg, setDlg] = useState(null);
+  const [pulse, setPulse] = useState(null);
   const scrolled = useRef(false);
 
   useEffect(() => {
-    api('/items').then((l) => setImages(Object.fromEntries(l.map((i) => [i._id, i.image])))).catch(() => {});
-    api('/brand').then(setBrand).catch(() => {});
+    api('/items').then((l) => { cache.images = Object.fromEntries(l.map((i) => [i._id, i.image])); setImages(cache.images); }).catch(() => {});
+    api('/brand').then((b) => { cache.brand = b; setBrand(b); }).catch(() => {});
   }, []);
 
   useEffect(() => {
     let live = true;
+    const key = 'o' + QUERY[tab]();
     api('/orders' + QUERY[tab]())
-      .then((list) => live && setOrders(list))
+      .then((list) => { cache[key] = list; if (live) setOrders(list); })
       .catch((e) => live && setError(e.message))
       .finally(() => live && setLoading(false));
     return () => { live = false; };
@@ -68,10 +74,12 @@ export default function Orders() {
     if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); scrolled.current = true; }
   }, [focus, loading, orders]);
 
-  const pick = (key) => {
+    const pick = (key) => {
     if (key === tab) return;
+    const c = cache['o' + QUERY[key]()];
+    setOrders(c || []);
+    setLoading(!c);
     setTab(key);
-    setLoading(true);
     setError('');
     setMenu(null);
   };
@@ -81,6 +89,8 @@ export default function Orders() {
     try {
       const o = await api(`/orders/${id}`, { method: 'PUT', body: changes });
       setOrders((prev) => prev.map((x) => (x._id === id ? o : x)));
+      setPulse(id);
+      setTimeout(() => setPulse(null), 700);
     } catch (err) {
       setError(err.message);
     }
@@ -125,11 +135,20 @@ export default function Orders() {
     return null;
   };
 
-  const renderCard = (o, faded) => {
+  const renderCard = (o, faded, idx) => {
     const p = primary(o);
     const hasMenu = o.status !== 'cancelled' && !(o.status === 'delivered' && o.paymentStatus === 'paid');
     return (
-      <li key={o._id} id={'o-' + o._id} className={'card' + (faded ? ' faded' : '') + (o._id === focus ? ' hl' : '')}>
+      <motion.li
+        key={o._id}
+        layout="position"
+        id={'o-' + o._id}
+        className={'card m' + (faded ? ' faded' : '') + (o._id === focus ? ' hl' : '') + (pulse === o._id ? ' pulse' : '')}
+        initial={{ opacity: 0, y: 14, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.94, height: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0 }}
+        transition={{ duration: 0.25, delay: Math.min(idx, 6) * 0.04 }}
+      >
         <div className="row between">
           <strong>{o.customerName}</strong>
           <span className="muted">{o.pickupDate.slice(0, 10)}</span>
@@ -151,7 +170,7 @@ export default function Orders() {
             {hasMenu && <button className="ghost more" aria-label="More actions" onClick={() => setMenu(o._id)}>⋯</button>}
           </div>
         )}
-      </li>
+      </motion.li>
     );
   };
 
@@ -175,25 +194,29 @@ export default function Orders() {
 
       {tab === 'unpaid' && visible.length > 0 && <p className="muted">Total owed: {money(owed)}</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      {loading && <p className="muted center">Loading...</p>}
-      {!loading && visible.length === 0 && <p className="muted">Nothing here.</p>}
+      {loading && <Skeleton n={3} />}
+      {!loading && visible.length === 0 && <EmptyState title="Nothing here" sub="Orders will show up here." />}
       {!loading && active.length === 0 && completed.length > 0 && <p className="notice ok">All done for today.</p>}
 
-      {groups.map((g) => (
-        <section key={g.key}>
-          <h3 className="grp">{g.label} <span className="count">{g.items.length}</span></h3>
-          <ul className="list">{g.items.map((o) => renderCard(o, false))}</ul>
-        </section>
-      ))}
+      <div key={tab + group}>
+        {groups.map((g) => (
+          <section key={g.key}>
+            <h3 className="grp">{g.label} <span className="count">{g.items.length}</span></h3>
+            <ul className="list">
+              <AnimatePresence>{g.items.map((o, i) => renderCard(o, false, i))}</AnimatePresence>
+            </ul>
+          </section>
+        ))}
 
-      {completed.length > 0 && (
-        <details className="done">
-          <summary>Completed ({completed.length})</summary>
-          <ul className="list">{completed.map((o) => renderCard(o, true))}</ul>
-        </details>
-      )}
+        {completed.length > 0 && (
+          <details className="done">
+            <summary>Completed ({completed.length})</summary>
+            <ul className="list">{completed.map((o, i) => renderCard(o, true, i))}</ul>
+          </details>
+        )}
+      </div>
 
-            {menu && (() => {
+      {menu && (() => {
         const so = orders.find((o) => o._id === menu);
         if (!so) return null;
         const go = (fn) => () => { setMenu(null); fn(); };

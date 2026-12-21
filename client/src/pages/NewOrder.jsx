@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import OrderForm from '../OrderForm';
+import { cache } from '../cache';
 
 const localDate = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 export default function NewOrder() {
-  const [items, setItems] = useState(null);
-  useEffect(() => { api('/items').then(setItems).catch(() => setItems([])); }, []);
-
+    const [items, setItems] = useState(cache.itemsList || null);
+  useEffect(() => { api('/items').then((l) => { cache.itemsList = l; setItems(l); }).catch(() => setItems([])); }, []);
   const save = async (payload) => {
     const o = await api('/orders', { method: 'POST', body: payload });
     return o.flagged ? { kind: 'warn', text: `Saved. Needs review: ${o.flagReason}` } : { kind: 'ok', text: 'Order saved' };

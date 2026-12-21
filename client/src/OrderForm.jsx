@@ -1,5 +1,8 @@
 import { useRef, useState } from 'react';
 import { Icon } from './Icons';
+import {AnimatePresence, motion} from 'framer-motion';
+import CountUp from './CountUp';
+import SuccessBurst from './SuccessBurst';
 
 const money = (n) => 'Rs. ' + n.toLocaleString('en-US');
 const HOW = [['pickup', 'Pickup'], ['pickme_flash', 'PickMe Flash'], ['uber_parcel', 'Uber Parcel']];
@@ -63,7 +66,13 @@ export default function OrderForm({ items, initial, submitLabel, onSubmit, reset
             </div>
             <div className="qty">
               <button type="button" aria-label="Remove one" onClick={() => bump(i._id, -1)}>−</button>
-              <span>{qty[i._id] || 0}</span>
+              <span className="num">
+                <AnimatePresence mode="popLayout" initial={false}>
+                <motion.b key={qty[i._id] || 0} initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -12, opacity: 0 }} transition={{ duration: 0.15 }}>
+                {qty[i._id] || 0}
+                 </motion.b>
+                </AnimatePresence>
+                </span>
               <button type="button" aria-label="Add one" onClick={() => bump(i._id, 1)}>+</button>
             </div>
           </div>
@@ -71,10 +80,14 @@ export default function OrderForm({ items, initial, submitLabel, onSubmit, reset
       </div>
 
       <input placeholder="Notes (optional)" value={f.notes} onChange={set('notes')} />
-      <div className="total">Total: {money(total)}</div>
+      <div className="total">Total: <CountUp to={total} format={money} /></div>
       {error && <p className="error" role="alert">{error}</p>}
       <button disabled={busy}>{busy ? 'Saving...' : submitLabel}</button>
-      {notice && <div ref={noteRef} className={'notice ' + notice.kind}>{notice.text}</div>}
-    </form>
+{notice && (
+  <div ref={noteRef} className={'notice ' + notice.kind}>
+    {notice.kind === 'ok' && <SuccessBurst />}
+    <span>{notice.text}</span>
+  </div>
+)}    </form>
   );
 }
