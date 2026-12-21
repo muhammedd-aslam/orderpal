@@ -142,6 +142,14 @@ export default function Orders() {
       <motion.li
         key={o._id}
         layout="position"
+                drag={p || hasMenu ? 'x' : false}
+        dragSnapToOrigin
+        dragElastic={0.3}
+        dragConstraints={{ left: 0, right: 0 }}
+        onDragEnd={(_, i) => {
+          if (i.offset.x > 90 && p) { navigator.vibrate?.(12); p.run(); }
+          else if (i.offset.x < -90 && hasMenu) { navigator.vibrate?.(12); setMenu(o._id); }
+        }}
         id={'o-' + o._id}
         className={'card m' + (faded ? ' faded' : '') + (o._id === focus ? ' hl' : '') + (pulse === o._id ? ' pulse' : '')}
         initial={{ opacity: 0, y: 14, scale: 0.97 }}
@@ -191,6 +199,8 @@ export default function Orders() {
         <button className={group === 'date' ? 'on' : ''} onClick={() => setGroup('date')}>By date</button>
         <button className={group === 'status' ? 'on' : ''} onClick={() => setGroup('status')}>By status</button>
       </div>
+              {visible.length > 0 && <p className="muted hint">Swipe a card right for its next step, left for more options.</p>}
+
 
       {tab === 'unpaid' && visible.length > 0 && <p className="muted">Total owed: {money(owed)}</p>}
       {error && <p className="error" role="alert">{error}</p>}

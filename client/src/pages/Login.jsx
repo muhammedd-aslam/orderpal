@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
-import Parcel from '../Parcel';
 import PasswordInput from '../PasswordInput';
+import Parcel3D from '../Parcel3d';
 
 export default function Login() {
   const { seller, login, register } = useAuth();
@@ -50,7 +50,7 @@ const untilt = (e) => {
 
   return (
     <main className="auth" onPointerMove={tilt} onPointerLeave={untilt}>
-      <div className="stage"><Parcel /><div className="ground" /></div>
+      <div className="stage"><Parcel3D /><div className="ground" /></div>
       <h1>OrderPal</h1>
       <p className="tagline">Never lose a pre-order again.</p>
       <form onSubmit={submit}>

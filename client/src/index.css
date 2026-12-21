@@ -288,3 +288,29 @@ button, .tile, .btnlink { transition: transform .28s cubic-bezier(.34, 1.56, .64
 
 .late { opacity: 0; animation: showlate .01s .3s forwards; }
 @keyframes showlate { to { opacity: 1; } }
+
+.stage { transform-style: preserve-3d; }
+.cubewrap { position: absolute; left: 40px; top: 30px; width: 120px; height: 120px; perspective: 600px; animation: float 4s ease-in-out infinite; }
+.cube3d { position: relative; width: 120px; height: 120px; transform-style: preserve-3d; animation: spin3d 14s linear infinite; }
+.cube3d .f {
+  position: absolute; inset: 0; border-radius: 8px; box-shadow: inset 0 0 18px rgba(0, 0, 0, .18);
+  background:
+    linear-gradient(90deg, transparent 40%, var(--gold2) 40% 60%, transparent 60%),
+    linear-gradient(135deg, var(--a1), var(--a3));
+}
+.f.front { transform: translateZ(60px); }
+.f.back { transform: rotateY(180deg) translateZ(60px); filter: brightness(.8); }
+.f.right { transform: rotateY(90deg) translateZ(60px); filter: brightness(.88); }
+.f.left { transform: rotateY(-90deg) translateZ(60px); filter: brightness(.72); }
+.f.bottom { transform: rotateX(-90deg) translateZ(60px); filter: brightness(.6); }
+.f.top {
+  transform: rotateX(90deg) translateZ(60px); filter: brightness(1.12);
+  background:
+    linear-gradient(90deg, transparent 40%, var(--gold2) 40% 60%, transparent 60%),
+    linear-gradient(0deg, transparent 40%, var(--gold2) 40% 60%, transparent 60%),
+    linear-gradient(135deg, var(--a1), var(--a2));
+}
+@keyframes spin3d { from { transform: rotateX(-24deg) rotateY(0deg); } to { transform: rotateX(-24deg) rotateY(360deg); } }
+
+.hero-parcel { transform: perspective(500px) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); transition: transform .15s linear; }
+.hint { font-size: 12px; margin: 4px 0 0; }
