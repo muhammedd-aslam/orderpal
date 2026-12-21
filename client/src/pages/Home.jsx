@@ -17,11 +17,13 @@ const authHeaders = () => ({ 'Content-Type': 'application/json', Authorization: 
 
 export default function Home() {
   const tiltRef = useTilt();
+  const [windows, setWindows] = useState([]);
   const [orders, setOrders] = useState(cache.orders || []);
   const [brand, setBrand] = useState(cache.brand || {});
   const [images, setImages] = useState({});
 
     useEffect(() => {
+    api('/windows').then((w) => setWindows(Array.isArray(w) ? w : [])).catch(() => {});
     api('/orders').then((r) => { const l = Array.isArray(r) ? r : r.orders || []; cache.orders = l; setOrders(l); }).catch(() => {});
     api('/brand').then((b) => { cache.brand = b; setBrand(b); }).catch(() => {});
     api('/items').then((l) => setImages(Object.fromEntries(l.map((i) => [i._id, i.image])))).catch(() => {});
@@ -38,6 +40,23 @@ export default function Home() {
   const unpaid = live.filter((o) => o.paymentStatus !== 'paid').reduce((s, o) => s + o.total, 0);
   const received = live.filter((o) => o.paymentStatus === 'paid').reduce((s, o) => s + o.total, 0);
   const review = live.filter((o) => o.flagged).length;
+  const todayStr = day(new Date());
+  const tomorrowStr = day(new Date(Date.now() + 864e5));
+  const attention = [];
+  live.forEach((o) => {
+    if (o.status === 'delivered') {
+      if (o.paymentStatus === 'unpaid') attention.push({ o, level: 2, text: 'Delivered but unpaid' });
+      return;
+    }
+    const d = day(o.pickupDate);
+    if (d < todayStr) attention.push({ o, level: 3, text: 'Overdue, pickup date passed' });
+    else if (d === todayStr && o.status === 'new') attention.push({ o, level: 3, text: 'Due today, not ready yet' });
+    else if (d === todayStr && o.paymentStatus === 'unpaid') attention.push({ o, level: 2, text: 'Due today, unpaid' });
+    else if (d === tomorrowStr && o.status === 'new') attention.push({ o, level: 1, text: 'Due tomorrow' });
+  });
+  attention.sort((a, b) => b.level - a.level);
+  const closing = windows.filter((w) => { const t = new Date(w.closesAt) - Date.now(); return t > 0 && t < 864e5; });
+
   const title = brand.businessName || brand.name || 'Your business';
   const dateText = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -61,10 +80,28 @@ export default function Home() {
         <div className="hero-parcel" ref={tiltRef}><Parcel /></div>
         </section>
 
+              {(attention.length > 0 || closing.length > 0) && (
+        <section className="attn">
+          <div className="row between"><h2>Needs attention</h2><span className="count">{attention.length + closing.length}</span></div>
+          {closing.map((w) => (
+            <Link key={w._id} to="/windows" className="arow l1">
+              <i /><span>Orders for <b>{w.pickupDate.slice(0, 10)}</b> close at {new Date(w.closesAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+            </Link>
+          ))}
+          {attention.slice(0, 5).map(({ o, level, text }) => (
+            <Link key={o._id} to={`/orders?focus=${o._id}`} className={'arow l' + level}>
+              <i /><span><b>{o.customerName}</b> · {text}</span>
+            </Link>
+          ))}
+          {attention.length > 5 && <Link to="/orders" className="muted">+{attention.length - 5} more</Link>}
+        </section>
+      )}
+
       {review > 0 && (
         <Link to="/orders" className="notice warn alert"><Icon name="alert" size={20} /> {review} order{review > 1 ? 's' : ''} need review</Link>
       )}
 
+       
       <div className="tiles">
         <Link to="/orders" className="tile"><i className="ibox"><Icon name="orders" /></i><span>Orders</span></Link>
         <Link to="/items" className="tile"><i className="ibox"><Icon name="items" /></i><span>Items</span></Link>

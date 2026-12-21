@@ -30,6 +30,8 @@ const HOW = { pickup: 'Pickup', pickme_flash: 'PickMe Flash', uber_parcel: 'Uber
 const STATUS_ORDER = ['new', 'ready', 'delivered', 'cancelled'];
 const STATUS_LABEL = { new: 'New', ready: 'Ready', delivered: 'Delivered', cancelled: 'Cancelled' };
 const isDone = (o) => o.status === 'delivered' && o.paymentStatus === 'paid';
+const PREV = { ready: 'new', delivered: 'ready' };
+const say = (c) => (c.status ? (c.status === 'cancelled' ? 'Order cancelled' : `Marked ${c.status}`) : c.paymentStatus ? `Marked ${c.paymentStatus}` : c.flagged === false ? 'Accepted' : 'Updated');
 
 const dateLabel = (iso) => {
   const d = iso.slice(0, 10);
@@ -52,6 +54,8 @@ export default function Orders() {
   const [dlg, setDlg] = useState(null);
   const [pulse, setPulse] = useState(null);
   const scrolled = useRef(false);
+  const [toast, setToast] = useState(null);
+  const timer = useRef(null);
 
   useEffect(() => {
     api('/items').then((l) => { cache.images = Object.fromEntries(l.map((i) => [i._id, i.image])); setImages(cache.images); }).catch(() => {});
@@ -84,13 +88,21 @@ export default function Orders() {
     setMenu(null);
   };
 
-  const update = async (id, changes) => {
+    const update = async (id, changes, silent) => {
     setError('');
+    const before = orders.find((x) => x._id === id);
     try {
       const o = await api(`/orders/${id}`, { method: 'PUT', body: changes });
       setOrders((prev) => prev.map((x) => (x._id === id ? o : x)));
       setPulse(id);
       setTimeout(() => setPulse(null), 700);
+      if (!silent && before) {
+        const prev = {};
+        Object.keys(changes).forEach((k) => { prev[k] = before[k]; });
+        clearTimeout(timer.current);
+        setToast({ text: say(changes), undo: () => { setToast(null); update(id, prev, true); } });
+        timer.current = setTimeout(() => setToast(null), 6000);
+      }
     } catch (err) {
       setError(err.message);
     }
@@ -137,18 +149,19 @@ export default function Orders() {
 
   const renderCard = (o, faded, idx) => {
     const p = primary(o);
-    const hasMenu = o.status !== 'cancelled' && !(o.status === 'delivered' && o.paymentStatus === 'paid');
+    const hasMenu = true;
     return (
       <motion.li
         key={o._id}
         layout="position"
-                drag={p || hasMenu ? 'x' : false}
+        drag={p || hasMenu ? 'x' : false}
+        dragDirectionLock
         dragSnapToOrigin
         dragElastic={0.3}
         dragConstraints={{ left: 0, right: 0 }}
         onDragEnd={(_, i) => {
-          if (i.offset.x > 90 && p) { navigator.vibrate?.(12); p.run(); }
-          else if (i.offset.x < -90 && hasMenu) { navigator.vibrate?.(12); setMenu(o._id); }
+          if (i.offset.x > 120 && p) { navigator.vibrate?.(12); p.run(); }
+          else if (i.offset.x < -120 && hasMenu) { navigator.vibrate?.(12); setMenu(o._id); }
         }}
         id={'o-' + o._id}
         className={'card m' + (faded ? ' faded' : '') + (o._id === focus ? ' hl' : '') + (pulse === o._id ? ' pulse' : '')}
@@ -230,19 +243,31 @@ export default function Orders() {
         const so = orders.find((o) => o._id === menu);
         if (!so) return null;
         const go = (fn) => () => { setMenu(null); fn(); };
+        const live = so.status !== 'cancelled';
+        const open = live && so.status !== 'delivered';
         return (
           <div className="modal sheetwrap" onClick={() => setMenu(null)}>
             <div className="sheet actions" onClick={(e) => e.stopPropagation()}>
               <strong>{so.customerName}</strong>
-              {so.paymentStatus === 'unpaid' && <button className="act" onClick={go(() => update(so._id, { paymentStatus: 'paid' }))}>Mark paid</button>}
-              {so.status !== 'delivered' && <Link className="act" to={`/orders/${so._id}/edit`}>Edit order</Link>}
+              {!live && <button className="act" onClick={go(() => update(so._id, { status: 'new' }))}>Restore order</button>}
+              {live && so.paymentStatus === 'unpaid' && <button className="act" onClick={go(() => update(so._id, { paymentStatus: 'paid' }))}>Mark paid</button>}
+              {live && so.paymentStatus === 'paid' && <button className="act" onClick={go(() => update(so._id, { paymentStatus: 'unpaid' }))}>Mark unpaid</button>}
+              {live && PREV[so.status] && <button className="act" onClick={go(() => update(so._id, { status: PREV[so.status] }))}>Move back to {PREV[so.status]}</button>}
+              {open && <Link className="act" to={`/orders/${so._id}/edit`}>Edit order</Link>}
               {so.status === 'ready' && <button className="act" onClick={go(() => setDlg({ order: so, type: 'ready' }))}>Send ready message</button>}
-              {so.paymentStatus === 'unpaid' && <button className="act" onClick={go(() => setDlg({ order: so, type: 'payment' }))}>Payment reminder</button>}
-              {so.status !== 'delivered' && <button className="act danger" onClick={() => cancel(so._id)}>Cancel order</button>}
+              {live && so.paymentStatus === 'unpaid' && <button className="act" onClick={go(() => setDlg({ order: so, type: 'payment' }))}>Payment reminder</button>}
+              {open && <button className="act danger" onClick={() => cancel(so._id)}>Cancel order</button>}
             </div>
           </div>
         );
       })()}
+
+      {toast && (
+        <div className="toast" role="status">
+          <span>{toast.text}</span>
+          <button onClick={toast.undo}>Undo</button>
+        </div>
+      )}
 
       {dlg && <SendDialog order={dlg.order} type={dlg.type} brand={brand} onClose={() => setDlg(null)} onError={setError} />}
     </main>
