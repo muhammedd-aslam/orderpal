@@ -7,7 +7,7 @@ import SuccessBurst from './SuccessBurst';
 const money = (n) => 'Rs. ' + n.toLocaleString('en-US');
 const HOW = [['pickup', 'Pickup'], ['pickme_flash', 'PickMe Flash'], ['uber_parcel', 'Uber Parcel']];
 
-export default function OrderForm({ items, initial, submitLabel, onSubmit, resetOnSave }) {
+export default function OrderForm({ items, initial, submitLabel, onSubmit, resetOnSave, resetTo }) {
   const [f, setF] = useState(initial.fields);
   const [qty, setQty] = useState(initial.qty);
   const [error, setError] = useState('');
@@ -33,8 +33,7 @@ export default function OrderForm({ items, initial, submitLabel, onSubmit, reset
     setBusy(true);
     try {
       setNotice(await onSubmit(payload));
-      if (resetOnSave) { setF(initial.fields); setQty(initial.qty); }
-      setTimeout(() => noteRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
+      if (resetOnSave) { const r = resetTo || initial; setF(r.fields); setQty(r.qty); }      setTimeout(() => noteRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -45,8 +44,13 @@ export default function OrderForm({ items, initial, submitLabel, onSubmit, reset
   return (
     <form onSubmit={submit}>
       <input placeholder="Customer name" value={f.customerName} onChange={set('customerName')} required />
-      <input type="tel" placeholder="Phone (e.g. 0771234567)" value={f.phone} onChange={set('phone')} required />
-      <label>Date
+      <div className="pw">
+        <input type="tel" placeholder="Phone (e.g. 0771234567)" value={f.phone} onChange={set('phone')} required />
+        <button type="button" className="eye" aria-label="Paste copied number" onClick={async () => {
+          try { const t = await navigator.clipboard.readText(); setF({ ...f, phone: t.replace(/[^\d+]/g, '') }); } catch { /* clipboard blocked */ }
+        }}><Icon name="orders" size={20} /></button>
+      </div>
+            <label>Date
         <input type="date" value={f.pickupDate} onChange={set('pickupDate')} required />
       </label>
       <label>How will they get it?
