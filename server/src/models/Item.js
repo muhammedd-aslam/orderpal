@@ -7,6 +7,7 @@ const itemSchema = new mongoose.Schema(
     price: { type: Number, required: true, min: 0 },
     available: { type: Boolean, default: true },
     image: String,
+    category: { type: String, default: '' },
 },
   { timestamps: true }
 );

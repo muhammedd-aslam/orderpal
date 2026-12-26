@@ -52,6 +52,7 @@ export default function Orders() {
   const [images, setImages] = useState(cache.images || {});
   const [brand, setBrand] = useState(cache.brand || {});
   const [dlg, setDlg] = useState(null);
+  const [openId, setOpenId] = useState(focus);
   const [pulse, setPulse] = useState(null);
   const scrolled = useRef(false);
   const [toast, setToast] = useState(null);
@@ -147,22 +148,25 @@ export default function Orders() {
     return null;
   };
 
-  const renderCard = (o, faded, idx) => {
+    const renderCard = (o, faded, idx) => {
     const p = primary(o);
-    const hasMenu = true;
+    const isOpen = openId === o._id;
+    const first = o.lines[0];
+    const summary = first ? `${first.quantity} × ${first.name}` + (o.lines.length > 1 ? `  +${o.lines.length - 1} more` : '') : '';
     return (
       <motion.li
         key={o._id}
         layout="position"
-        drag={p || hasMenu ? 'x' : false}
+        drag="x"
         dragDirectionLock
         dragSnapToOrigin
         dragElastic={0.3}
         dragConstraints={{ left: 0, right: 0 }}
         onDragEnd={(_, i) => {
           if (i.offset.x > 120 && p) { navigator.vibrate?.(12); p.run(); }
-          else if (i.offset.x < -120 && hasMenu) { navigator.vibrate?.(12); setMenu(o._id); }
+          else if (i.offset.x < -120) { navigator.vibrate?.(12); setMenu(o._id); }
         }}
+        onTap={(e) => { if (e.target.closest?.('button, a')) return; setOpenId(isOpen ? null : o._id); }}
         id={'o-' + o._id}
         className={'card m' + (faded ? ' faded' : '') + (o._id === focus ? ' hl' : '') + (pulse === o._id ? ' pulse' : '')}
         initial={{ opacity: 0, y: 14, scale: 0.97 }}
@@ -172,25 +176,35 @@ export default function Orders() {
       >
         <div className="row between">
           <strong>{o.customerName}</strong>
-          <span className="muted">{o.pickupDate.slice(0, 10)}</span>
-        </div>
-        <div className="muted">{o.phone} · {HOW[o.fulfilment]}{o.address ? ` · ${o.address}` : ''}</div>
-        <OrderLines lines={o.lines} images={images} />
-        {o.notes && <div className="note">{o.notes}</div>}
-        {o.flagged && <div className="notice warn alert"><Icon name="alert" size={18} /> {o.flagReason}</div>}
-        <div className="row between">
           <strong>{money(o.total)}</strong>
+        </div>
+        <div className="osum muted">{summary}</div>
+        {o.flagged && <div className="notice warn alert"><Icon name="alert" size={18} /> {o.flagReason}</div>}
+        <div className="row between ometa">
           <span>
             <span className="badge">{o.status}</span>{' '}
             <span className={o.paymentStatus === 'paid' ? 'badge paid' : 'badge unpaid'}>{o.paymentStatus}</span>
+            {group === 'status' && <span className="muted"> · {dateLabel(o.pickupDate)}</span>}
           </span>
+          {p && <button className="opill" onClick={p.run}>{p.label}</button>}
         </div>
-        {(p || hasMenu) && (
-          <div className="acts">
-            {p && <button onClick={p.run}>{p.label}</button>}
-            {hasMenu && <button className="ghost more" aria-label="More actions" onClick={() => setMenu(o._id)}>⋯</button>}
-          </div>
-        )}
+
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div
+              className="odetails"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <div className="muted">{o.phone} · {HOW[o.fulfilment]}{o.address ? ` · ${o.address}` : ''} · {dateLabel(o.pickupDate)}</div>
+              <OrderLines lines={o.lines} images={images} />
+              {o.notes && <div className="note">{o.notes}</div>}
+              <div className="acts"><button className="ghost" onClick={() => setMenu(o._id)}>More actions</button></div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.li>
     );
   };
@@ -212,8 +226,7 @@ export default function Orders() {
         <button className={group === 'date' ? 'on' : ''} onClick={() => setGroup('date')}>By date</button>
         <button className={group === 'status' ? 'on' : ''} onClick={() => setGroup('status')}>By status</button>
       </div>
-              {visible.length > 0 && <p className="muted hint">Swipe a card right for its next step, left for more options.</p>}
-
+      {visible.length > 0 && <p className="muted hint">Tap an order for details. Swipe right for the next step, left for more.</p>}
 
       {tab === 'unpaid' && visible.length > 0 && <p className="muted">Total owed: {money(owed)}</p>}
       {error && <p className="error" role="alert">{error}</p>}

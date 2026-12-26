@@ -1,7 +1,5 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Icon } from './Icons';
-import {AnimatePresence, motion} from 'framer-motion';
-import CountUp from './CountUp';
 import SuccessBurst from './SuccessBurst';
 
 const money = (n) => 'Rs. ' + n.toLocaleString('en-US');
@@ -13,11 +11,24 @@ export default function OrderForm({ items, initial, submitLabel, onSubmit, reset
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState('');
+  const [cat, setCat] = useState('all');
   const noteRef = useRef(null);
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const bump = (id, d) => setQty({ ...qty, [id]: Math.max(0, (qty[id] || 0) + d) });
-  const shown = items.filter((i) => i.available !== false || qty[i._id] > 0);
+  const setQtyOf = (id, n) => setQty({ ...qty, [id]: Math.max(0, Math.min(999, n || 0)) });
+  const bump = (id, d) => setQtyOf(id, (qty[id] || 0) + d);
+  const typed = (id) => (e) => setQtyOf(id, parseInt(e.target.value.replace(/\D/g, '') || '0', 10));
+
+  const cats = useMemo(() => [...new Set(items.map((i) => i.category).filter(Boolean))].sort(), [items]);
+  const needle = q.trim().toLowerCase();
+  // picked items always stay visible, so a search never hides what is already in the order
+  const shown = items.filter((i) => {
+    if (qty[i._id] > 0) return true;
+    if (i.available === false) return false;
+    if (cat !== 'all' && i.category !== cat) return false;
+    return !needle || i.name.toLowerCase().includes(needle);
+  });
   const total = items.reduce((s, i) => s + (qty[i._id] || 0) * i.price, 0);
 
   const submit = async (e) => {
@@ -33,7 +44,8 @@ export default function OrderForm({ items, initial, submitLabel, onSubmit, reset
     setBusy(true);
     try {
       setNotice(await onSubmit(payload));
-      if (resetOnSave) { const r = resetTo || initial; setF(r.fields); setQty(r.qty); }      setTimeout(() => noteRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
+      if (resetOnSave) { const r = resetTo || initial; setF(r.fields); setQty(r.qty); setQ(''); setCat('all'); }
+      setTimeout(() => noteRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -50,7 +62,7 @@ export default function OrderForm({ items, initial, submitLabel, onSubmit, reset
           try { const t = await navigator.clipboard.readText(); setF({ ...f, phone: t.replace(/[^\d+]/g, '') }); } catch { /* clipboard blocked */ }
         }}><Icon name="orders" size={20} /></button>
       </div>
-            <label>Date
+      <label>Date
         <input type="date" value={f.pickupDate} onChange={set('pickupDate')} required />
       </label>
       <label>How will they get it?
@@ -60,8 +72,23 @@ export default function OrderForm({ items, initial, submitLabel, onSubmit, reset
       </label>
       {f.fulfilment !== 'pickup' && <input placeholder="Delivery address" value={f.address} onChange={set('address')} />}
 
-      <div className="card">
-        {shown.length === 0 && <span className="muted">Add items first.</span>}
+           <input
+        type="search" placeholder="Search items" value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+      />
+      {cats.length > 0 && (
+        <div className="tabs pickchips">
+          <button type="button" className={cat === 'all' ? 'tab active' : 'tab'} onClick={() => setCat('all')}>All</button>
+          {cats.map((c) => (
+            <button type="button" key={c} className={cat === c ? 'tab active' : 'tab'} onClick={() => setCat(c)}>{c}</button>
+          ))}
+        </div>
+      )}
+
+      <div className="card pick-list">
+        {items.length === 0 && <span className="muted">Add items first.</span>}
+        {items.length > 0 && shown.length === 0 && <span className="muted">No items match.</span>}
         {shown.map((i) => (
           <div key={i._id} className="qty-row">
             <div className="itemrow">
@@ -69,29 +96,27 @@ export default function OrderForm({ items, initial, submitLabel, onSubmit, reset
               <div><strong>{i.name}</strong><div className="muted">{money(i.price)}</div></div>
             </div>
             <div className="qty">
-              <button type="button" aria-label="Remove one" onClick={() => bump(i._id, -1)}>−</button>
-              <span className="num">
-                <AnimatePresence mode="popLayout" initial={false}>
-                <motion.b key={qty[i._id] || 0} initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -12, opacity: 0 }} transition={{ duration: 0.15 }}>
-                {qty[i._id] || 0}
-                 </motion.b>
-                </AnimatePresence>
-                </span>
-              <button type="button" aria-label="Add one" onClick={() => bump(i._id, 1)}>+</button>
+              <button type="button" className="qbtn" aria-label="Remove one" disabled={!qty[i._id]} onClick={() => bump(i._id, -1)}>−</button>
+              <input
+                className="qin" type="text" inputMode="numeric" placeholder="0" aria-label={`Quantity of ${i.name}`}
+                value={qty[i._id] ? qty[i._id] : ''} onChange={typed(i._id)} onFocus={(e) => e.target.select()}
+              />
+              <button type="button" className="qbtn" aria-label="Add one" onClick={() => bump(i._id, 1)}>+</button>
             </div>
           </div>
         ))}
       </div>
 
       <input placeholder="Notes (optional)" value={f.notes} onChange={set('notes')} />
-      <div className="total">Total: <CountUp to={total} format={money} /></div>
+      <div className="total">Total: {money(total)}</div>
       {error && <p className="error" role="alert">{error}</p>}
       <button disabled={busy}>{busy ? 'Saving...' : submitLabel}</button>
-{notice && (
-  <div ref={noteRef} className={'notice ' + notice.kind}>
-    {notice.kind === 'ok' && <SuccessBurst />}
-    <span>{notice.text}</span>
-  </div>
-)}    </form>
+      {notice && (
+        <div ref={noteRef} className={'notice ' + notice.kind}>
+          {notice.kind === 'ok' && <SuccessBurst />}
+          <span>{notice.text}</span>
+        </div>
+      )}
+    </form>
   );
 }

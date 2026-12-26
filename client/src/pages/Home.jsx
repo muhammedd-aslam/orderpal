@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { Icon } from '../Icons';
 import Parcel from '../Parcel';
 import CountUp from '../CountUp';
 import Avatar from '../Avatar';
@@ -9,7 +8,6 @@ import OrderLines from '../OrderLines';
 import EmptyState from '../EmptyState';
 import { cache } from '../cache';
 import useTilt from '../useTilt';
-
 
 const money = (n) => 'Rs. ' + (n || 0).toLocaleString('en-US');
 const day = (d) => new Date(d).toLocaleDateString('en-CA');
@@ -22,7 +20,7 @@ export default function Home() {
   const [brand, setBrand] = useState(cache.brand || {});
   const [images, setImages] = useState({});
 
-    useEffect(() => {
+  useEffect(() => {
     api('/windows').then((w) => setWindows(Array.isArray(w) ? w : [])).catch(() => {});
     api('/orders').then((r) => { const l = Array.isArray(r) ? r : r.orders || []; cache.orders = l; setOrders(l); }).catch(() => {});
     api('/brand').then((b) => { cache.brand = b; setBrand(b); }).catch(() => {});
@@ -42,6 +40,7 @@ export default function Home() {
   const review = live.filter((o) => o.flagged).length;
   const todayStr = day(new Date());
   const tomorrowStr = day(new Date(Date.now() + 864e5));
+
   const attention = [];
   live.forEach((o) => {
     if (o.status === 'delivered') {
@@ -49,13 +48,29 @@ export default function Home() {
       return;
     }
     const d = day(o.pickupDate);
-    if (d < todayStr) attention.push({ o, level: 3, text: 'Overdue, pickup date passed' });
+    if (d < todayStr) attention.push({ o, level: 3, text: 'Overdue', overdue: true });
     else if (d === todayStr && o.status === 'new') attention.push({ o, level: 3, text: 'Due today, not ready yet' });
     else if (d === todayStr && o.paymentStatus === 'unpaid') attention.push({ o, level: 2, text: 'Due today, unpaid' });
     else if (d === tomorrowStr && o.status === 'new') attention.push({ o, level: 1, text: 'Due tomorrow' });
   });
-  attention.sort((a, b) => b.level - a.level);
-  const closing = windows.filter((w) => { const t = new Date(w.closesAt) - Date.now(); return t > 0 && t < 864e5; });
+
+  // Build the rows: several overdue orders collapse into one row
+  const rows = [];
+  const overdue = attention.filter((a) => a.overdue);
+  if (overdue.length > 1) rows.push({ key: 'od', to: '/orders', level: 3, node: <><b>{overdue.length} orders</b> are overdue</> });
+  attention.forEach(({ o, level, text }) => {
+    if (o.status !== 'delivered' && day(o.pickupDate) < todayStr && overdue.length > 1) return;
+    rows.push({ key: o._id, to: `/orders?focus=${o._id}`, level, node: <><b>{o.customerName}</b> · {text === 'Overdue' ? 'Overdue' : text}</> });
+  });
+  windows
+    .filter((w) => { const t = new Date(w.closesAt) - Date.now(); return t > 0 && t < 864e5; })
+    .forEach((w) => rows.push({
+      key: 'w' + w._id, to: '/windows', level: 1,
+      node: <>Orders for <b>{w.pickupDate.slice(0, 10)}</b> close at {new Date(w.closesAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</>,
+    }));
+  if (review > 0) rows.push({ key: 'rv', to: '/orders', level: 2, node: <><b>{review} order{review > 1 ? 's' : ''}</b> need review</> });
+  rows.sort((a, b) => b.level - a.level);
+  const shown = rows.slice(0, 3);
 
   const title = brand.businessName || brand.name || 'Your business';
   const dateText = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -63,14 +78,14 @@ export default function Home() {
   return (
     <main className="home">
       <header className="top">
-        <Avatar src={brand.avatar} onChange={changeAvatar} size={60} />
+        <Avatar src={brand.avatar} onChange={changeAvatar} size={56} />
         <div>
           <h1 className="biz">{title}</h1>
           <div className="muted">{dateText}</div>
         </div>
       </header>
 
-      <section className="hero">
+            <section className="hero">
         <div>
           <div className="muted light">Due today</div>
           <div className="big"><CountUp to={open.length} /></div>
@@ -78,42 +93,26 @@ export default function Home() {
           <div className="pair"><span>Received</span><b><CountUp to={received} format={money} /></b></div>
         </div>
         <div className="hero-parcel" ref={tiltRef}><Parcel /></div>
-        </section>
+      </section>
 
-              {(attention.length > 0 || closing.length > 0) && (
-        <section className="attn">
-          <div className="row between"><h2>Needs attention</h2><span className="count">{attention.length + closing.length}</span></div>
-          {closing.map((w) => (
-            <Link key={w._id} to="/windows" className="arow l1">
-              <i /><span>Orders for <b>{w.pickupDate.slice(0, 10)}</b> close at {new Date(w.closesAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
-            </Link>
-          ))}
-          {attention.slice(0, 5).map(({ o, level, text }) => (
-            <Link key={o._id} to={`/orders?focus=${o._id}`} className={'arow l' + level}>
-              <i /><span><b>{o.customerName}</b> · {text}</span>
-            </Link>
-          ))}
-          {attention.length > 5 && <Link to="/orders" className="muted">+{attention.length - 5} more</Link>}
-        </section>
+      {rows.length > 0 && (
+        <>
+          <div className="sect"><h2>Needs attention</h2><span className="count">{rows.length}</span></div>
+          <div className="attn2">
+            {shown.map((r) => (
+              <Link key={r.key} to={r.to} className="frow"><i className={'dot l' + r.level} /><span>{r.node}</span></Link>
+            ))}
+          </div>
+          {rows.length > 3 && <Link to="/orders" className="more">See all {rows.length}</Link>}
+        </>
       )}
 
-      {review > 0 && (
-        <Link to="/orders" className="notice warn alert"><Icon name="alert" size={20} /> {review} order{review > 1 ? 's' : ''} need review</Link>
-      )}
-
-       
-      <div className="tiles">
-        <Link to="/orders" className="tile"><i className="ibox"><Icon name="orders" /></i><span>Orders</span></Link>
-        <Link to="/items" className="tile"><i className="ibox"><Icon name="items" /></i><span>Items</span></Link>
-        <Link to="/windows" className="tile"><i className="ibox"><Icon name="clock" /></i><span>Order windows</span></Link>
-        <Link to="/settings" className="tile"><i className="ibox"><Icon name="settings" /></i><span>Settings</span></Link>
-      </div>
-
-      <div className="row between sec"><h2>Today's orders</h2><Link to="/orders">See all</Link></div>
+      <div className="sect"><h2>Today's orders</h2><Link to="/orders">See all</Link></div>
       {open.length === 0 ? (
-<EmptyState title={todays.length > 0 ? 'All done for today' : 'Nothing due today'} sub="New orders will show up here." />      ) : (
-        <ul className="list">
-                    {open.map((o) => (
+        <EmptyState title={todays.length > 0 ? 'All done for today' : 'Nothing due today'} sub="New orders will show up here." />
+      ) : (
+               <ul className="list">
+          {open.map((o) => (
             <li key={o._id}>
               <Link to={`/orders?focus=${o._id}`} className="card tap">
                 <div className="row between"><strong>{o.customerName}</strong><b>{money(o.total)}</b></div>
@@ -127,6 +126,8 @@ export default function Home() {
           ))}
         </ul>
       )}
+
+      <Link to="/windows" className="more quiet">Manage order windows</Link>
     </main>
   );
 }

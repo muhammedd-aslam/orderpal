@@ -12,6 +12,7 @@ const itemSchema = z.object({
   price: z.number().min(0),
   available: z.boolean().optional(),
   image: z.string().max(200000).regex(/^(data:image\/(jpeg|png|webp);base64,|$)/).optional(),
+  category: z.string().trim().max(40).optional(),
 });
 
 router.get('/', async (req, res) => {
